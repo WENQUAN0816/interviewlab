@@ -573,7 +573,7 @@ function buildExportQuestionText(item, audioPath) {
     `Session ID: ${item.sessionId || "-"}`,
     `Prompt ID: ${item.promptId || "-"}`,
     `Group ID: ${item.groupId || "-"}`,
-    `Chapter: ${item.chapter || "-"}`,
+    `板块: ${item.chapter || "-"}`,
     `Type: ${item.typeLabel || "-"}`,
     `Attempt: ${item.attemptNumber}`,
     `Recorded at: ${item.createdAt || "-"}`,
@@ -963,7 +963,7 @@ function showPromptTexts(prompt) {
 function hideReferenceAnswer() {
   state.answerVisible = false;
   dom.referenceAnswerPanel.classList.add("hidden");
-  dom.answerPurposeBadge.textContent = "Purpose";
+  dom.answerPurposeBadge.textContent = "提问目的";
   dom.answerPurposeText.textContent = "老师提问目的会显示在这里。";
   dom.answerConclusionText.textContent = "-";
   dom.answerLogicText.textContent = "-";
@@ -981,7 +981,7 @@ function showReferenceAnswer(prompt) {
 
   state.answerVisible = false;
   dom.referenceAnswerPanel.classList.add("hidden");
-  dom.answerPurposeBadge.textContent = "Purpose";
+  dom.answerPurposeBadge.textContent = "提问目的";
   dom.answerPurposeText.textContent = answer.purposeZh || "";
   dom.answerConclusionText.textContent = answer.conclusion || "-";
   dom.answerLogicText.textContent = answer.logic || "-";
@@ -995,7 +995,7 @@ function updateAnswerToggleButton() {
   const prompt = getCurrentPrompt();
   if (!prompt) {
     dom.toggleAnswerBtn.disabled = true;
-    dom.toggleAnswerBtn.textContent = "查看结构化答案";
+    dom.toggleAnswerBtn.textContent = "查看参考答法";
     return;
   }
   const hasAnswer = Boolean(prompt && getReferenceAnswer(prompt));
@@ -1009,7 +1009,7 @@ function updateAnswerToggleButton() {
     dom.toggleAnswerBtn.textContent = "开始录音后可查看答案";
     return;
   }
-  dom.toggleAnswerBtn.textContent = state.answerVisible ? "隐藏结构化答案" : "查看结构化答案";
+  dom.toggleAnswerBtn.textContent = state.answerVisible ? "隐藏参考答法" : "查看参考答法";
 }
 
 function toggleReferenceAnswer() {
@@ -1098,7 +1098,7 @@ function renderPrompt(resetNotes = false) {
 
   if (!prompt || !group || !state.session) {
     dom.sessionTitle.textContent = "请先开始练习";
-    dom.chapterLabel.textContent = "Chapter";
+    dom.chapterLabel.textContent = "板块";
     dom.questionMetaLabel.textContent = "题目尚未开始";
     dom.promptTypeBadge.textContent = "待开始";
     dom.groupProgressLabel.textContent = "0 / 0";
@@ -1853,7 +1853,7 @@ async function exportCurrentSession() {
       compressionOptions: { level: 6 },
     });
 
-    downloadBlobFile(blob, `ankiviva-session-${state.session.id}.zip`);
+    downloadBlobFile(blob, `interviewlab-session-${state.session.id}.zip`);
     updateStatus(`å·²å¯¼å‡º ZIPï¼Œå…± ${manifestItems.length} æ¡ä½œç­”ã€‚`, "good");
   } catch (error) {
     updateStatus(`å¯¼å‡ºå¤±è´¥ï¼š${error.message}`, "danger");
@@ -1877,7 +1877,7 @@ async function exportCurrentSessionZip() {
 
   const JSZipCtor = window.JSZip;
   if (typeof JSZipCtor !== "function") {
-    updateStatus("ZIP export is not ready yet. Refresh the page and try again.", "danger");
+    updateStatus("导出组件未就绪，请刷新页面后重试。", "danger");
     return;
   }
 
@@ -1952,10 +1952,10 @@ async function exportCurrentSessionZip() {
       compressionOptions: { level: 6 },
     });
 
-    downloadBlobFile(blob, `ankiviva-session-${state.session.id}.zip`);
-    updateStatus(`ZIP export is ready. Exported ${manifestItems.length} answers.`, "good");
+    downloadBlobFile(blob, `interviewlab-session-${state.session.id}.zip`);
+    updateStatus(`已导出 ZIP，共 ${manifestItems.length} 条作答。`, "good");
   } catch (error) {
-    updateStatus(`ZIP export failed: ${error.message}`, "danger");
+    updateStatus(`导出失败：${error.message}`, "danger");
   } finally {
     dom.exportSessionBtn.disabled = false;
     dom.exportSessionBtn.textContent = originalLabel;
@@ -2164,13 +2164,13 @@ function renderRuntimeModeLabel() {
 
   if (state.config.uploadEnabled) {
     dom.serverModeLabel.textContent =
-      "Server mode: recordings can upload. Examiner audio falls back when Azure Speech is unavailable.";
+      "服务器模式：录音可上传；未配置 Azure Speech 时改用浏览器语音朗读。";
     return;
   }
 
   if (state.config.browserSpeechEnabled) {
     dom.serverModeLabel.textContent =
-      "Static / GitHub Pages mode: phone access is supported. Recordings stay in this browser, and examiner audio uses browser speech.";
+      "静态模式（GitHub Pages）：手机也能用。录音只存在本浏览器，提问语音走浏览器朗读。";
     return;
   }
 
