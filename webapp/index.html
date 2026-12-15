@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InterviewLab · 周颖教授面谈模拟</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="authOverlay" class="overlay">
+    <div class="auth-card">
+      <h1>InterviewLab</h1>
+      <p class="muted">博士后面谈模拟训练。默认先听提问语音，开始录音后才显示题目文字和结构化参考答法。当前题库：东南大学建筑学院 周颖 教授，2026-12-16 腾讯会议。</p>
+      <div class="tab-row">
+        <button id="showLoginBtn" class="tab-btn active" type="button">登录</button>
+        <button id="showRegisterBtn" class="tab-btn" type="button">注册</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label>用户名<input id="loginUsername" autocomplete="username" required></label>
+        <label>密码<input id="loginPassword" type="password" autocomplete="current-password" required></label>
+        <button type="submit" class="primary-btn">登录</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <label>用户名<input id="registerUsername" autocomplete="username" required></label>
+        <label>密码<input id="registerPassword" type="password" autocomplete="new-password" required></label>
+        <label>确认密码<input id="registerPassword2" type="password" autocomplete="new-password" required></label>
+        <button type="submit" class="primary-btn">本地注册</button>
+      </form>
+
+      <p id="authMessage" class="message"></p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <section class="panel">
+        <div class="title-row">
+          <h2>账户</h2>
+          <button id="logoutBtn" class="ghost-btn" type="button">退出</button>
+        </div>
+        <p>当前用户：<strong id="currentUserLabel">-</strong></p>
+        <p id="serverModeLabel" class="muted">正在检测运行模式…</p>
+      </section>
+
+      <section class="panel">
+        <h2>训练设置</h2>
+        <label>训练模式
+          <select id="trainingMode">
+            <option value="focus">重点复习：主问题 + 必问题</option>
+            <option value="topic">主题模式：主问题 + 全分支</option>
+            <option value="mock" selected>模拟面谈：主问题 + 单分支</option>
+          </select>
+        </label>
+        <label>提问顺序
+          <select id="orderMode">
+            <option value="chapter">按板块顺序</option>
+            <option value="random">按题组乱序</option>
+          </select>
+        </label>
+        <label id="branchModeRow">追问模式
+          <select id="branchMode">
+            <option value="random">随机 A/B 分支</option>
+            <option value="manual">主问题后手动选择 A/B</option>
+          </select>
+        </label>
+        <label>提问语速
+          <select id="playbackRate">
+            <option value="0.8">0.8x</option>
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.1">1.1x</option>
+            <option value="1.25">1.25x</option>
+            <option value="1.5">1.5x</option>
+          </select>
+        </label>
+        <p id="trainingModeHint" class="muted setting-hint">重点复习模式只保留我标注的必问题和高危题。</p>
+        <div class="button-row">
+          <button id="prepareMicBtn" class="secondary-btn" type="button">初始化麦克风</button>
+          <button id="startSessionBtn" class="primary-btn" type="button">开始新练习</button>
+        </div>
+        <button id="resumeSessionBtn" class="ghost-btn full-width" type="button">继续上次练习</button>
+        <div class="button-row">
+          <button id="pauseSessionBtn" class="secondary-btn full-width" type="button" disabled>暂停练习</button>
+          <button id="endSessionBtn" class="danger-btn full-width" type="button" disabled>结束练习</button>
+        </div>
+        <p id="micStatus" class="muted">尚未初始化麦克风。</p>
+      </section>
+
+      <section class="panel">
+        <h2>板块选择</h2>
+        <div id="chapterFilters" class="checklist"></div>
+      </section>
+
+      <section class="panel">
+        <h2>统计</h2>
+        <ul class="stats-list">
+          <li>题组总数：<strong id="groupCountLabel">0</strong></li>
+          <li>重点复习总数：<strong id="focusPromptCountLabel">0</strong></li>
+          <li>主题全覆盖总数：<strong id="fullPromptCountLabel">0</strong></li>
+          <li>模拟面谈总数：<strong id="singlePromptCountLabel">0</strong></li>
+        </ul>
+        <button id="exportSessionBtn" class="ghost-btn full-width" type="button">导出本次练习</button>
+      </section>
+    </aside>
+
+    <main class="main-panel">
+      <header class="panel header-panel">
+        <div>
+          <p class="eyebrow">Postdoc Interview Practice · 东南大学 周颖</p>
+          <h1 id="sessionTitle">请先登录并开始练习</h1>
+        </div>
+        <div class="progress-box">
+          <div>题组进度：<strong id="groupProgressLabel">0 / 0</strong></div>
+          <div>当前题目：<strong id="promptProgressLabel">0 / 0</strong></div>
+          <div>倒计时：<strong id="timerLabel">00:00</strong></div>
+        </div>
+      </header>
+
+      <section class="panel">
+        <div class="title-row">
+          <div>
+            <p id="chapterLabel" class="eyebrow">板块</p>
+            <h2 id="questionMetaLabel">题目尚未开始</h2>
+          </div>
+          <span id="promptTypeBadge" class="badge">待开始</span>
+        </div>
+
+        <p class="muted">本题模式：先播放提问语音。播放结束后给你 3 秒准备时间，再自动录音 60 秒。录音一开始，才显示题目原文。</p>
+
+        <div class="prompt-card">
+          <p id="promptListenHint" class="muted">请先听提问，录音开始后才会显示题目文字。</p>
+          <p id="promptTextLabel" class="prompt-text hidden">题目原文会显示在这里。</p>
+          <p id="promptTextZhLabel" class="prompt-translation hidden"></p>
+        </div>
+
+        <div id="questionTree" class="question-tree"></div>
+
+        <div class="button-row compact answer-toolbar">
+          <button id="toggleAnswerBtn" class="ghost-btn" type="button" disabled>查看参考答法</button>
+        </div>
+
+        <section id="referenceAnswerPanel" class="answer-panel hidden">
+          <div class="title-row">
+            <h3>60 秒答法框架</h3>
+            <span id="answerPurposeBadge" class="answer-purpose-badge">提问目的</span>
+          </div>
+          <p id="answerPurposeText" class="muted">她为什么问这题，会显示在这里。</p>
+          <div class="answer-grid">
+            <article class="answer-item">
+              <h4>结论先行</h4>
+              <p id="answerConclusionText">-</p>
+            </article>
+            <article class="answer-item">
+              <h4>逻辑</h4>
+              <p id="answerLogicText">-</p>
+            </article>
+            <article class="answer-item">
+              <h4>证据</h4>
+              <p id="answerEvidenceText">-</p>
+            </article>
+            <article class="answer-item">
+              <h4>边界</h4>
+              <p id="answerBoundaryText">-</p>
+            </article>
+          </div>
+        </section>
+
+        <div class="button-row wrap">
+          <button id="previousPromptBtn" class="ghost-btn" type="button" disabled>上一题</button>
+          <button id="playPromptBtn" class="primary-btn" type="button" disabled>重播提问</button>
+          <button id="restartAnswerBtn" class="secondary-btn" type="button" disabled>重新作答</button>
+          <button id="recordToggleBtn" class="secondary-btn" type="button" disabled>提前结束录音</button>
+          <button id="nextPromptBtn" class="ghost-btn" type="button" disabled>下一题</button>
+        </div>
+
+        <p id="statusLine" class="message muted">等待开始。</p>
+
+        <div id="branchChooser" class="branch-chooser hidden">
+          <p>请选择下一条追问路径，然后系统会自动开始下一题：</p>
+          <div class="button-row">
+            <button class="branch-btn" data-branch="A" type="button">走 A 分支</button>
+            <button class="branch-btn" data-branch="B" type="button">走 B 分支</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="title-row">
+          <h2>我的备答</h2>
+          <div class="button-row compact">
+            <button id="saveNotesBtn" class="secondary-btn" type="button">保存备答</button>
+            <button id="clearNotesBtn" class="ghost-btn" type="button">清空</button>
+          </div>
+        </div>
+        <textarea id="notesEditor" placeholder="这里保存你自己整理的备答，不显示系统参考答案。"></textarea>
+      </section>
+
+      <section class="panel">
+        <h2>最后要问她的六条（按顺序）</h2>
+        <ol class="checklist" style="line-height:1.9">
+          <li>今年还有博士后名额吗？赶哪一批（每月 1–15 日申报）？</li>
+          <li>年龄这一条（1989-08，37 周岁；境外博士按人社部发〔2022〕91 号可放宽至 40）学院实际怎么执行？</li>
+          <li>您现在最缺哪一块能力？我想先知道从哪儿接手。</li>
+          <li>工作室手上的数据主要是文本、影像、人口还是轨迹？我能接上哪一块？</li>
+          <li>在站博后的考核与出站要求是什么样的？我按那个安排节奏。</li>
+          <li>待遇走学校规定即可（<strong>等她先提，不主动问</strong>）。</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <h2>会前检查</h2>
+        <ul class="checklist" style="line-height:1.9">
+          <li>腾讯会议已安装，麦克风/摄像头已测。</li>
+          <li>已加微信 13770696776，验证语：「周老师好，我是温泉（USM 博士），感谢您邮件回复，已按您提示添加微信。」</li>
+          <li>中文简历 PDF 存手机，加完微信随手发一份。</li>
+          <li>两篇代表作 PDF 随取：Journal of Big Data（点云）、BMC Geriatrics（校舍改造）。</li>
+          <li>Z07「你读过我哪些文章」的诚实版答案、Z12 年龄答法、Z17-A 备用题目——这三条必须过口。</li>
+          <li>纸笔在手，记下她提到的课题名、数据、时间点。</li>
+        </ul>
+      </section>
+
+      <section class="panel">
+        <div class="title-row">
+          <h2>当前题目作答记录</h2>
+          <button id="refreshAttemptsBtn" class="ghost-btn" type="button">刷新记录</button>
+        </div>
+        <div id="attemptList" class="attempt-list">
+          <p class="muted">暂无记录。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./vendor/jszip.min.js"></script>
+  <script src="./app.js" type="module"></script>
+</body>
+</html>
